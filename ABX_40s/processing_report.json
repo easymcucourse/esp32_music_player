@@ -1,0 +1,64 @@
+{
+  "sample_rate": 44100,
+  "duration_seconds": 40,
+  "common_music_start_in_sony_seconds": 1.23,
+  "target_lufs": -20.0,
+  "files": {
+    "cx": {
+      "offset_seconds": 1.1529658108280583,
+      "clock_drift_ppm": 25.102665266419294,
+      "alignment_fit_max_residual_ms": 0.014342667834288392,
+      "median_correlation": 0.9580533701831514,
+      "source_start_seconds": 2.3829966871063357,
+      "original_lufs": -24.44314235482509,
+      "pre_gain_true_peak_dbfs": -5.795076797820603,
+      "original_clipped_samples": 0,
+      "gain_db": 4.443142354825088,
+      "output_lufs": -19.999999997659014,
+      "output_true_peak_dbfs": -1.351934523347149,
+      "frames": 1764000
+    },
+    "is": {
+      "offset_seconds": 1.5902838161093598,
+      "clock_drift_ppm": 3.293512853678282,
+      "alignment_fit_max_residual_ms": 0.0067002983328290355,
+      "median_correlation": 0.9898596985967194,
+      "source_start_seconds": 2.82028786713017,
+      "original_lufs": -21.85971558920197,
+      "pre_gain_true_peak_dbfs": -3.478588559672927,
+      "original_clipped_samples": 0,
+      "gain_db": 1.8597155892019686,
+      "output_lufs": -20.000000007495558,
+      "output_true_peak_dbfs": -1.6188717598739466,
+      "frames": 1764000
+    },
+    "sb": {
+      "offset_seconds": 0.036556442444468186,
+      "clock_drift_ppm": 25.361779324710852,
+      "alignment_fit_max_residual_ms": 0.023347130315071185,
+      "median_correlation": 0.9914481624644599,
+      "source_start_seconds": 1.2665876374330376,
+      "original_lufs": -24.338854137595344,
+      "pre_gain_true_peak_dbfs": -6.006091673400977,
+      "original_clipped_samples": 0,
+      "gain_db": 4.338854137595344,
+      "output_lufs": -19.999999996995726,
+      "output_true_peak_dbfs": -1.667237056020977,
+      "frames": 1764000
+    },
+    "sony": {
+      "offset_seconds": 0.0,
+      "clock_drift_ppm": 0.0,
+      "alignment_fit_max_residual_ms": 7.747158843797234e-05,
+      "median_correlation": 0.9999999999999997,
+      "source_start_seconds": 1.23,
+      "original_lufs": -10.28641280650959,
+      "pre_gain_true_peak_dbfs": 0.9820279160031498,
+      "original_clipped_samples": 21100,
+      "gain_db": -9.71358719349041,
+      "output_lufs": -19.999999966665843,
+      "output_true_peak_dbfs": -8.731558942024272,
+      "frames": 1764000
+    }
+  }
+}
