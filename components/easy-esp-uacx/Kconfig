@@ -1,0 +1,90 @@
+menu "Easy UAC2 playback"
+    config EUACX_DRV_REPORTED
+        bool "Include device behavior entries supported by public reports"
+        default y
+    config EUACX_DUMP_DESCRIPTORS
+        bool "Log accepted DAC configuration descriptor bytes"
+        default n
+    config EUACX_DRV_CX31993
+        bool "Include CX31993 driver (06cb:1594)"
+        default y
+    config EUACX_DRV_ES9318
+        bool "Include ES9318 / SA9023 driver (262a:0002)"
+        default y
+    config EUACX_DRV_CS43198
+        bool "Include CS43198 driver (2fc6:f0fc, HS; P4 needs periodic-OUT FIFO bias)"
+        default y
+    config EUACX_DRV_CS43131
+        bool "Include CS43131 driver (3302:98c2; S3 FS 44.1 kHz with MPS cap, P4 HS needs periodic-OUT FIFO bias)"
+        default y
+    config EUACX_DRV_ES9039
+        bool "Include ES9039Q2M driver (2fc6:f800, HS; P4 needs periodic-OUT FIFO bias)"
+        default y
+    config EUACX_NUM_TRANSFERS
+        int "ISO transfers in flight"
+        range 2 8
+        default 4
+    config EUACX_USE_VERIFIED_CAPS
+        bool "Use hardware-verified driver capabilities"
+        default y
+    config EUACX_BUFFER_MS
+        int "PCM ring buffer duration (milliseconds)"
+        range 10 1000
+        default 40
+    config EUACX_MAX_ERRORS
+        int "Consecutive ISO errors before stopping"
+        range 1 100
+        default 8
+    config EUACX_TASK_STACK
+        int "Manager task stack bytes"
+        range 4096 32768
+        default 8192
+    config EUACX_LIB_PRIORITY
+        int "USB library task priority"
+        range 1 24
+        default 20
+    config EUACX_PUMP_PRIORITY
+        int "USB event pump task priority"
+        range 2 24
+        default 19
+    config EUACX_PUMP_STACK
+        int "USB event pump stack bytes"
+        range 4096 32768
+        default 8192
+    config EUACX_INT_QUEUE_LEN
+        int "Internal event queue length"
+        range 1 128
+        default 8
+    config EUACX_REQ_QUEUE_LEN
+        int "API request queue length"
+        range 1 128
+        default 8
+    config EUACX_REQ_TIMEOUT_MS
+        int "API request enqueue timeout milliseconds"
+        range 1 60000
+        default 2000
+    config EUACX_CB_STACK
+        int "Callback task stack bytes"
+        range 4096 32768
+        default 4096
+    config EUACX_CB_QUEUE_LEN
+        int "Callback queue length"
+        range 1 128
+        default 16
+    config EUACX_FEED_PRIORITY
+        int "Pull feed task priority (below pump)"
+        range 1 18
+        default 10
+    config EUACX_FEED_STACK
+        int "Pull feed task stack bytes"
+        range 4096 32768
+        default 8192
+    config EUACX_FEED_RETRY_MS
+        int "Pull callback retry milliseconds"
+        range 1 100
+        default 2
+    config EUACX_RECOVERY_MS
+        int "Retry root enumeration without a DAC (0 disables)"
+        range 0 60000
+        default 5000
+endmenu

@@ -4,7 +4,6 @@ idf_component_register(
         "audio_visualizer.c"
         "audio_output.c"
         "flac_playback.cpp"
-        "sb_play3_output.c"
         "i2s_output.c"
         "sd_storage.c"
         "music_library.c"
@@ -19,12 +18,15 @@ idf_component_register(
     REQUIRES
         app_update
         driver
+        easy-esp-uacx
+        esp_driver_i2s
         esp_driver_spi
         esp_event
         esp_http_server
         esp_lcd
         esp_netif
         esp_psram
+        esp_ringbuf
         esp_timer
         esp_wifi
         fatfs
@@ -32,7 +34,4 @@ idf_component_register(
         esphome__micro-flac
         nvs_flash
         sdmmc
-        uac2_host
-        uac1_host
-        usb
 )

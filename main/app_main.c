@@ -419,7 +419,9 @@ void app_main(void)
 
     music_player_set_paused(true);
     ESP_ERROR_CHECK(music_player_start(s_library));
-    ESP_ERROR_CHECK_WITHOUT_ABORT(web_server_start(s_library));
+    if (wifi_error == ESP_OK) {
+        ESP_ERROR_CHECK_WITHOUT_ABORT(web_server_start(s_library));
+    }
     vTaskDelay(pdMS_TO_TICKS(20));
     display_player_status();
 
