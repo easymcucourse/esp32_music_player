@@ -126,6 +126,10 @@ static void on_usb_stream_stopped(euacx_port_t *port,
     ESP_LOGI(TAG, "USB DAC stream stopped: reason=%d err=%s",
              (int)reason, esp_err_to_name(err));
 
+    if (reason == EUACX_STOP_CLOSED) {
+        return;
+    }
+
     xSemaphoreTake(s_output_mutex, portMAX_DELAY);
     s_stream_active = false;
     s_usb_bit_resolution = 0;
