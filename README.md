@@ -225,3 +225,55 @@ idf.py build
 ├── sdkconfig.defaults   # 可公开的默认构建配置
 └── tcp_ota.py           # TCP OTA 上传客户端
 ```
+
+## LVGL 9.6 实测记录与切歌问题分析（`lvgl` 分支）
+
+在 ESP32-S3（512 KB 内部 SRAM + 8 MB PSRAM，ESP-IDF 6.1.1，LVGL 9.6.1，7 套 `.wsz`
+转换 Winamp 皮肤 + 16×16 中日文字库，开启 Wi-Fi Web + USB Host UAC `easy-esp-uacx` +
+FLAC/MP3 解码）同板实测中，记录到以下数据与切歌异常现象（日志来源：`teraterm.log`）。
+
+### 1. 内存与帧率实测数据
+
+| 运行阶段 | FPS | 内部 SRAM 剩余 | 内部最大连续块 | 历史最低内部 SRAM | PSRAM 剩余 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 启动初期（Wi-Fi 启动前） | 52.7 | 244.9 KB | 136.0 KB | 181.0 KB | 8063.6 KB |
+| Wi-Fi + Web + USB DAC 待机（暂停） | 51.1–51.3 | 80.8 KB | 31.0 KB | 60.4 KB | 8012.5 KB |
+| 播放 48 kHz / 24-bit FLAC + 频谱 | 14.5–31.7 | 23.3–34.3 KB | 7.5 KB | 11.4–18.1 KB | 7083.5 KB |
+| 20 次连续换肤压测 | 5.7（压测期） | 30.7 KB | 7.5 KB | 17.0 KB | 7083.5 KB |
+| 切歌至 44.1 kHz MP3 后 | 17.6–34.0 | 25.8–32.8 KB | 10.5 KB | 11.4 KB | 7844.8 KB |
+
+- 单次换肤首帧耗时：约 `190.4 ~ 211.8 ms`（20 次连续换肤平均 `187.1 ms`）。
+- 播放 FLAC 期间（独立解码任务在 Core 1，配合 768 KB PSRAM 环形缓冲），USB 音频统计为
+  `errors=0 underruns=0`。
+
+### 2. 切歌（FLAC → MP3）时出现的问题与根因分析
+
+当播放从第 1 首 48 kHz FLAC 切换到第 6 首 44.1 kHz MP3（`EGOIST - Euterpe.mp3`）时，
+USB DAC 成功切换至 44.1 kHz / 24-bit，但随后连续出现 **CPU 0 任务看门狗超时
+（`task_wdt`）** 与 **USB 音频欠载飙升**：
+
+```text
+E (113384) task_wdt: Task watchdog got triggered. ... - IDLE0 (CPU 0)
+E (113384) task_wdt: CPU 0: music_player | CPU 1: IDLE1
+E (118384) task_wdt: CPU 0: tcpip        | CPU 1: IDLE1
+E (123384) task_wdt: CPU 0: httpd        | CPU 1: IDLE1
+I (131759) euacx: STATS errors=0 underruns=542 buffered=28296 inflight=4
+E (136667) task_wdt: CPU 0: tcpip        | CPU 1: IDLE1
+E (141667) task_wdt: CPU 0: music_player | CPU 1: IDLE1
+```
+
+**原因分析**：
+
+1. **CPU 0 调度饥饿（双核负载严重不均）**：
+   - 播放 FLAC 时，解码工作由独立子任务运行在 Core 1，并通过 768 KB PSRAM ring buffer
+     与音频输出解耦，因此播放 FLAC 时 `underruns=0` 且无 `task_wdt`。
+   - 切换到 MP3 后，MP3 软解直接在 `music_player` 任务内同步执行，而该任务运行在
+     **CPU 0**，与 Wi-Fi 驱动（优先级 23）、`tcpip`（lwIP）、`httpd`（Web 轮询与控制）
+     以及 `easy-esp-uacx` USB Host（`task_core = 0`）全部挤在 CPU 0 上抢占算力，同时
+     **CPU 1 处于 `IDLE1` 空闲状态**。
+   - 结果导致 `IDLE0` 超过 5 秒无法获得调度，连续触发 `task_wdt`，并导致 USB 等时音频
+     喂数不及时，出现 **`underruns=542`**。
+2. **内部 SRAM 碎片化与紧绷**：
+   - 四重并发（FLAC/MP3 + USB Host UAC + Wi-Fi/Web + LVGL 9.6）下，内部 SRAM 剩余最低
+     跌至 `11.4 KB`，最大连续块仅 `7.5 ~ 10.5 KB`。在更高并发或内存碎片化场景下，会
+     导致 USB 音频流申请内部缓冲失败（`ESP_ERR_NO_MEM`）而回退 I2S。
