@@ -260,3 +260,11 @@ idf.py build
 - 待机空闲内存：`int_free=66.4 KB`，`largest=31.0 KB`，`min=42.2 KB`，`psram_free=7584.1 KB`
 - 播放 24-bit/48 kHz FLAC + USB DAC（`cx31993`，`errors=0 underruns=0`）+ ESP-GSP 渲染（`25.4 rendered fps`）：`int_free=24.6 KB`，`min=13.7 KB`，`psram_free=6683.4 KB`
 
+## 皮肤、字体与商标版权说明
+
+- **Winamp 商标**：Winamp 是 Llama Group（原 Nullsoft）的注册商标。官方及受版权保护的第三方 Winamp 皮肤（如 `base-2.91.wsz`）归原版权方所有，**本仓库不包含也不分发**此类文件。
+- **`gsp_skins/` 内置皮肤包**：仓库 `gsp_skins/` 目录下的 7 套 QOI 皮肤（`d11amp059_theme`、`Ember`、`Vaporwave`、`VFD`、`YTMinamp-Classic`、`YTMinamp-Frutiger-Aero`、`YTMinamp-Green`）由社区开源 / CC0 1.0 公有领域皮肤（如 `YTMinamp-limusic` / Winamp Skin Museum）转换而来；如需商业再分发，请自行复核对应皮肤的原始许可条款。
+- **皮肤转换工具**：`tools/wsz_to_gsp.py` 仅用于转换用户自行提供的 `.wsz` 皮肤文件，使用者需自行确保对所转换的第三方皮肤拥有合法使用权限。
+- **中日文字库**：`scenes/assets/cjk12.ttf` 由开源像素字体 `fusion-pixel-12px-proportional-zh_hans.ttf`（Fusion Pixel Font）子集化生成，遵循 **SIL Open Font License 1.1（OFL-1.1）** 协议。
+
+

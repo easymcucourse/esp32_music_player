@@ -149,3 +149,11 @@ Enabling FreeType (`DYNAMIC_FONT`) causes ESP-GSP to allocate a 32 KB render tas
 ├── README.md             # English documentation
 └── READMECN.md           # Chinese documentation
 ```
+
+## Skin, Font & Trademark Notice
+
+- **Winamp Trademark**: Winamp is a trademark of Llama Group (formerly Nullsoft). Official and proprietary Winamp skins (such as `base-2.91.wsz`) are copyright of their respective owners and are **not** distributed in this repository.
+- **Bundled `gsp_skins/`**: The 7 QOI skin packages in `gsp_skins/` (`d11amp059_theme`, `Ember`, `Vaporwave`, `VFD`, `YTMinamp-Classic`, `YTMinamp-Frutiger-Aero`, `YTMinamp-Green`) are converted from community open / public-domain (CC0 1.0) skins (e.g. `YTMinamp-limusic` / Winamp Skin Museum). Please verify individual skin license terms before commercial redistribution.
+- **Converter Script**: `tools/wsz_to_gsp.py` is provided for converting user-supplied `.wsz` archives; users are responsible for respecting the copyright of any third-party skins they convert.
+- **CJK Font Subset**: `scenes/assets/cjk12.ttf` is subsetted from `fusion-pixel-12px-proportional-zh_hans.ttf` (Fusion Pixel Font), licensed under the **SIL Open Font License 1.1 (OFL-1.1)**.
+
