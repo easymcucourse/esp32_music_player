@@ -10,6 +10,7 @@ idf_component_register(
         "music_player.c"
         "buttons.c"
         "st7789_display.c"
+        "lvgl_skins_data.c"
         "utf8_font.c"
         "web_server.c"
         "wifi_ota.c"
@@ -30,6 +31,7 @@ idf_component_register(
         esp_timer
         esp_wifi
         fatfs
+        lvgl
         lwip
         esphome__micro-flac
         nvs_flash
