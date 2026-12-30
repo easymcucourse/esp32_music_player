@@ -1,0 +1,5 @@
+normal=000000
+current=000080
+normalbg=FFFFFF
+selectedbg=C0C0E0
+spec=3CE100

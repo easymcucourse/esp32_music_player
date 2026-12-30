@@ -29,9 +29,14 @@ idf_component_register(
         esp_ringbuf
         esp_timer
         esp_wifi
+        esp-gsp
         fatfs
         lwip
         esphome__micro-flac
         nvs_flash
         sdmmc
+)
+
+gsp_add_bundle(${COMPONENT_LIB}
+    DYNAMIC_FONT "${CMAKE_CURRENT_SOURCE_DIR}/../scenes/assets/cjk12.ttf"
 )

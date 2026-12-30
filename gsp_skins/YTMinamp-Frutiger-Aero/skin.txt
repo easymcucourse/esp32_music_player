@@ -1,0 +1,5 @@
+normal=1C3E58
+current=0378B4
+normalbg=F4FBFE
+selectedbg=B6E4F6
+spec=2FC5BA

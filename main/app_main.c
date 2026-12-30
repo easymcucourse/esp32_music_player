@@ -396,6 +396,7 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(3000));
         display_show("SD MOUNT", "20 MHZ RETRY");
     }
+    (void)st7789_display_scan_sd_skins();
 
     s_library = heap_caps_calloc(1, sizeof(*s_library),
                                  MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);

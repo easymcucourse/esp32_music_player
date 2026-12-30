@@ -1,0 +1,5 @@
+normal=70777A
+current=E0E7EA
+normalbg=20272A
+selectedbg=50575A
+spec=5C6366

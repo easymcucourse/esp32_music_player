@@ -1,0 +1,5 @@
+normal=B3B3B3
+current=2BD16A
+normalbg=121212
+selectedbg=2A2A2A
+spec=1C9A4C

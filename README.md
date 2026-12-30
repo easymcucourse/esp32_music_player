@@ -216,12 +216,47 @@ idf.py build
 
 ```text
 .
-├── main/                 # 播放器、显示、存储、网络和音频输出源码
-├── components/           # 内置 UAC1、UAC2 和 microFLAC 依赖
+├── main/                 # 播放器、ESP-GSP 显示、存储、网络和音频输出源码
+├── components/           # 内置 easy-esp-uacx 和 microFLAC 依赖
+├── scenes/               # ESP-GSP 场景 JSON 及 CJK 动态字体子集 (cjk12.ttf)
+├── gsp_skins/            # 从 Winamp .wsz 转换的无损 QOI 皮肤包（复制到 SD 卡 /skin/）
+├── tools/wsz_to_gsp.py   # Winamp .wsz 转 ESP-GSP QOI 皮肤脚本
 ├── docs/FLASHING.md      # 完整烧录与 OTA 说明
 ├── hardware/pcb.json     # EasyEDA PCB 可编辑源文件
 ├── CMakeLists.txt        # ESP-IDF 工程入口
-├── partitions.csv       # 16 MB 双 OTA 分区表
-├── sdkconfig.defaults   # 可公开的默认构建配置
-└── tcp_ota.py           # TCP OTA 上传客户端
+├── partitions.csv        # 16 MB 双 4 MB OTA 分区表
+├── sdkconfig.defaults    # 可公开的默认构建配置
+└── tcp_ota.py            # TCP OTA 上传客户端
 ```
+
+## ESP-GSP 界面与实测说明（`gsp` 分支）
+
+本分支基于 **ESP-IDF 6.1.1**、`easy-esp-uacx` 与 **ESP-GSP 1.13.0**（`espressif/esp-gsp`）重构 ST7789 320×240 显示与 Web 控制界面：
+
+### 1. Winamp 皮肤与 SD 卡加载
+
+- 使用 `tools/wsz_to_gsp.py` 将 7 套 Winamp `.wsz` 皮肤（`d11amp059_theme`、`Ember`、`Vaporwave`、`VFD`、`YTMinamp-Classic`、`YTMinamp-Frutiger-Aero`、`YTMinamp-Green`）转换为无损 RGB24 QOI 皮肤包，输出在 `gsp_skins/<skin_name>/{player.qoi, pl.qoi, skin.txt}`。
+- 将 `gsp_skins/` 下的皮肤目录复制到 SD 卡 `/sdcard/skin/` 后，开机自动扫描加载到 PSRAM，可通过 Web 控制页实时切换皮肤。
+
+### 2. 中日文动态字体与界面布局
+
+- `scenes/main.json` 定义主面板（275×116 `player_bg`、播放时间、曲目名、8 段动态竖条频谱 `spec0..spec7`、进度条 `pos_bar`）、播放列表（275×116 `pl_bg` + 3 行曲目 `pl_0..pl_2`）以及右侧 45×240 状态栏（运行状态、4 行 IP、USB/I2S DAC、音频格式）。
+- 通过 `gsp_add_bundle(... DYNAMIC_FONT "scenes/assets/cjk12.ttf")` 启用 FreeType 动态字体，字库由 SIL OFL 的 `fusion-pixel-12px-proportional-zh_hans.ttf` 子集化生成（5,663 字形，覆盖常用中文、日文假名/汉字与 ASCII），固件分区表已扩展为双 4 MB OTA 分区（`ota_0` / `ota_1`）。
+
+### 3. 内部 SRAM 优化与实测结果
+
+启用 FreeType 动态字体后，ESP-GSP 默认的 32 KB 渲染任务栈、4 KB 解码任务栈及场景/文本缓存会占用内部 SRAM，导致 FLAC 解码与 USB Host 端点分配出现 `ESP_ERR_NO_MEM`。通过以下配置将非 DMA 内存迁入 8 MB Octal PSRAM：
+
+- `CONFIG_ESP_GSP_SCENE_STORAGE_PSRAM=y`
+- `CONFIG_ESP_GSP_TEXT_STORAGE_PSRAM=y`
+- `CONFIG_ESP_GSP_RENDER_TASK_STACK_PSRAM=y`
+- `CONFIG_ESP_GSP_DECODE_TASK_STACK_PSRAM=y`
+- `CONFIG_ESP_GSP_IMAGE_CACHE_ENTRIES=8`
+- `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024`
+- 显示 DMA 绘制缓冲：`drawbuf.lines = 12`，`drawbuf.buffers = 2`
+
+**实机串口实测（ESP32-S3-N16R8 + ST7789 + CX31993 USB DAC + 24-bit/48 kHz FLAC）**：
+
+- 待机空闲内存：`int_free=66.4 KB`，`largest=31.0 KB`，`min=42.2 KB`，`psram_free=7584.1 KB`
+- 播放 24-bit/48 kHz FLAC + USB DAC（`cx31993`，`errors=0 underruns=0`）+ ESP-GSP 渲染（`25.4 rendered fps`）：`int_free=24.6 KB`，`min=13.7 KB`，`psram_free=6683.4 KB`
+

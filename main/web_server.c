@@ -1,6 +1,7 @@
 #include "web_server.h"
 
 #include <errno.h>
+#include <inttypes.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -12,6 +13,7 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "music_player.h"
+#include "st7789_display.h"
 #include "wifi_ota.h"
 
 static const char *TAG = "web_server";
@@ -42,7 +44,15 @@ static const char INDEX_HTML[] =
     "<div class=\"key\">File</div><div id=\"file\">-</div>"
     "<div class=\"key\">Format</div><div id=\"format\">-</div>"
     "<div class=\"key\">Volume</div><div id=\"volumeText\">-</div>"
-    "</div></section><section class=\"card\">"
+    "</div></section>"
+    "<section class=\"card\"><h2>ESP-GSP 1.13.0 Display &amp; Benchmark</h2>"
+    "<div class=\"state\">"
+    "<div class=\"key\">Skin</div><div id=\"skin\">-</div>"
+    "<div class=\"key\">Internal SRAM</div><div id=\"sram\">-</div>"
+    "<div class=\"key\">PSRAM Free</div><div id=\"psram\">-</div>"
+    "<div class=\"key\">Skin Switch</div><div id=\"sw\">-</div>"
+    "</div><div id=\"skinBtns\" style=\"margin-top:10px\"></div></section>"
+    "<section class=\"card\">"
     "<button class=\"btn\" onclick=\"cmd('toggle')\">Play / Pause</button>"
     "<button class=\"btn alt\" onclick=\"cmd('prev')\">Prev</button>"
     "<button class=\"btn alt\" onclick=\"cmd('next')\">Next</button>"
@@ -64,7 +74,17 @@ static const char INDEX_HTML[] =
     "(s.running?'Playing':'Idle');$('sound').textContent=s.sound;"
     "$('file').textContent=s.file;$('format').textContent=s.format;"
     "$('volumeText').textContent=(s.volume_permille/10).toFixed(1)+'%';"
-    "$('vol').value=s.volume_permille;let html='';"
+    "$('vol').value=s.volume_permille;"
+    "if(s.gsp){$('skin').textContent=s.gsp.skin_name+' (#'+s.gsp.skin_index+'/'+(s.gsp.skin_count||0)+')';"
+    "$('sram').textContent=(s.gsp.internal_free/1024).toFixed(1)+' KB free / '+"
+    "(s.gsp.internal_largest/1024).toFixed(1)+' KB largest';"
+    "$('psram').textContent=(s.gsp.psram_free/1024).toFixed(1)+' KB';"
+    "$('sw').textContent=(s.gsp.last_switch_us/1000).toFixed(2)+' ms ('+s.gsp.switch_count+' switches)';"
+    "let sb='';(s.gsp.skins||[]).forEach((n,i)=>{sb+=`<button class=\"btn ${i===s.gsp.skin_index?'':'alt'}\" "
+    "onclick=\"cmd('skin',{skin:${i}})\">${esc(n)}</button>`;});"
+    "sb+='<button class=\"btn alt\" onclick=\"cmd(\\'bench20\\')\">20x Skin Bench</button>';"
+    "$('skinBtns').innerHTML=sb;}"
+    "let html='';"
     "(s.tracks||[]).forEach(t=>{html+=`<li class=\"${t.current?'current':''}\">"
     "<a href=\"#\" onclick=\"cmd('play',{track:${t.index}});return false;\">"
     "${esc(t.name)}</a></li>`});$('tracks').innerHTML=html;"
@@ -190,7 +210,29 @@ static esp_err_t status_json_handler(httpd_req_t *request)
                         "send json format key");
     ESP_RETURN_ON_ERROR(send_json_escaped(request, status.format_text), TAG,
                         "send json format");
-    ESP_RETURN_ON_ERROR(send_text(request, "\",\"tracks\":["), TAG,
+    st7789_gsp_metrics_t metrics;
+    st7789_display_get_metrics(&metrics);
+    char gsp_json[256];
+    snprintf(gsp_json, sizeof(gsp_json),
+             "\",\"gsp\":{\"engine\":\"ESP-GSP\",\"internal_free\":%" PRIu32 ","
+             "\"internal_largest\":%" PRIu32 ",\"psram_free\":%" PRIu32 ","
+             "\"skin_index\":%u,\"skin_count\":%u,\"skin_name\":\"%s\","
+             "\"last_switch_us\":%" PRIu32 ",\"switch_count\":%" PRIu32 ",\"skins\":[",
+             metrics.internal_free_bytes, metrics.internal_largest_bytes,
+             metrics.psram_free_bytes, (unsigned)metrics.skin_index,
+             (unsigned)metrics.skin_count, metrics.skin_name,
+             metrics.last_skin_switch_us, metrics.skin_switch_count);
+    ESP_RETURN_ON_ERROR(send_text(request, gsp_json), TAG, "send json gsp");
+    for (uint8_t si = 0; si < metrics.skin_count; ++si) {
+        if (si > 0) {
+            ESP_RETURN_ON_ERROR(send_text(request, ","), TAG, "send skin comma");
+        }
+        ESP_RETURN_ON_ERROR(send_text(request, "\""), TAG, "send skin quote");
+        ESP_RETURN_ON_ERROR(send_json_escaped(request, st7789_display_get_skin_name(si)),
+                            TAG, "send skin name");
+        ESP_RETURN_ON_ERROR(send_text(request, "\""), TAG, "send skin quote end");
+    }
+    ESP_RETURN_ON_ERROR(send_text(request, "]},\"tracks\":["), TAG,
                         "send json tracks key");
 
     if (s_library != NULL) {
@@ -246,6 +288,15 @@ static esp_err_t control_json_handler(httpd_req_t *request)
         if (track >= 0) {
             music_player_play_index((size_t)track);
         }
+    } else if (strcmp(action, "skin") == 0) {
+        const int skin = query_int(request, "skin", -1);
+        if (skin >= 0 && skin < (int)ST7789_MAX_SKINS) {
+            (void)st7789_display_set_skin((uint8_t)skin);
+        }
+    } else if (strcmp(action, "nextskin") == 0) {
+        (void)st7789_display_next_skin();
+    } else if (strcmp(action, "bench20") == 0) {
+        (void)st7789_display_run_skin_benchmark(20U);
     }
 
     return status_json_handler(request);
@@ -259,7 +310,7 @@ static esp_err_t legacy_control_get_handler(httpd_req_t *request)
 static esp_err_t root_get_handler(httpd_req_t *request)
 {
     httpd_resp_set_type(request, "text/html; charset=utf-8");
-    httpd_resp_set_hdr(request, "Cache-Control", "public, max-age=3600");
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
     return httpd_resp_send(request, INDEX_HTML, HTTPD_RESP_USE_STRLEN);
 }
 
